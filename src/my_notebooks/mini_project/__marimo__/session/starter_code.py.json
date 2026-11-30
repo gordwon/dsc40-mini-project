@@ -104,22 +104,8 @@
     {
       "id": "ROlb",
       "code_hash": "14cbddb425b225e81d1467033b07eeaf",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
-      "console": [
-        {
-          "type": "stream",
-          "name": "stdout",
-          "text": "      lambda      val MSE\n     0.00010      20.1270\n     0.00032      20.1160\n     0.00100      20.0818\n     0.00316      19.9788\n     0.01000      19.6974\n     0.03162      19.1121\n     0.10000      18.5046\n     0.31623      18.6925\n     1.00000      20.0237\n     3.16228      23.2646\n    10.00000      29.0083\n    31.62278      34.1324\n   100.00000      36.7211\n   316.22777      37.6951\n  1000.00000      38.0216\n\nBest lambda: 0.1 with best validation MSE: 18.504561024392235\n",
-          "mimetype": "text/plain"
-        }
-      ]
+      "outputs": [],
+      "console": []
     },
     {
       "id": "qnkX",
@@ -129,8 +115,15 @@
     },
     {
       "id": "TqIu",
-      "code_hash": null,
-      "outputs": [],
+      "code_hash": "a5616533808a48dd09d9dbf17a277593",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
       "console": []
     },
     {

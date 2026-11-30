@@ -410,6 +410,7 @@ def _(X_train, X_val, fit_ridge, np, y_train, y_val):
     for lam, val_mse in reg_validation_results:
         print(f"{lam:12.5f} {val_mse:12.4f}")
     print("\nBest lambda:", best_reg_lambda, "with best validation MSE:", best_mse)
+    return (best_reg_lambda,)
 
 
 @app.cell(hide_code=True)
@@ -424,12 +425,11 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(X_reg, best_reg_lambda, fit_ridge, y_reg):
     # ============================================================
     # Problem 1(d): Refit on ALL labeled data 
     # ============================================================
-    # TODO: fit_ridge(X_reg, y_reg, best_reg_lambda).
-    w_reg_final = None
+    w_reg_final = fit_ridge(X_reg, y_reg, best_reg_lambda)
 
 
 @app.cell(hide_code=True)
