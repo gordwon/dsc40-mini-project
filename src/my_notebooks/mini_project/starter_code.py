@@ -271,27 +271,31 @@ def _(mo):
     """)
 
 
-@app.function
-# ============================================================
-# Problem 1(b): Implement the closed-form ridge regression
-# ============================================================
-def fit_ridge(X, y, lam):
-    """Return ridge weights of shape (d,) for this training subset.
+@app.cell
+def _(np):
+    # ============================================================
+    # Problem 1(b): Implement the closed-form ridge regression
+    # ============================================================
+    def fit_ridge(X, y, lam):
+        """Return ridge weights of shape (d,) for this training subset.
 
-    X: (n, d) training features; y: (n,) training targets.
-    lam: positive regularization parameter.
-    """
-    n, d = X.shape
+        X: (n, d) training features; y: (n,) training targets.
+        lam: positive regularization parameter.
+        """
+        n, d = X.shape
 
-    # TODO 1(b): Form the d-by-d matrix A and length-d vector b
-    # from the closed-form expression in the problem statement.
-    # Hint: X.T @ X, X.T @ y, np.eye(d); use the current n.
-    A = None
-    b = None
+        # Form the d-by-d matrix A and length-d vector b
+        # from the closed-form expression in the problem statement.
+        # Hint: X.T @ X, X.T @ y, np.eye(d); use the current n.
+        A = (X.T @ X + n * lam * np.eye(d))
+        b = (X.T @ y)
 
-    # TODO 1(b): Solve A @ w = b and return w.
-    # Hint: np.linalg.solve(A, b) or np.linalg.inv(A) @ b.
-    raise NotImplementedError('Complete Problem 1(b).')
+        # Solve A @ w = b and return w.
+        # Hint: np.linalg.solve(A, b) or np.linalg.inv(A) @ b.
+        w = np.linalg.solve(A, b)
+        return w
+
+    return
 
 
 @app.cell(hide_code=True)

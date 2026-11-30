@@ -25,7 +25,7 @@
     },
     {
       "id": "bkHC",
-      "code_hash": "48c5a47e3b7d95365b210ee81d4a9c96",
+      "code_hash": null,
       "outputs": [],
       "console": []
     },
@@ -55,23 +55,9 @@
     },
     {
       "id": "BYtC",
-      "code_hash": "644cd3e7898bbf03cb15f5533b240b56",
-      "outputs": [
-        {
-          "type": "data",
-          "data": {
-            "text/plain": ""
-          }
-        }
-      ],
-      "console": [
-        {
-          "type": "stream",
-          "name": "stdout",
-          "text": "{'regression_predictions.txt': 'OK: 100 rows', 'classification_predictions.txt': 'OK: 200 rows'}\n\ndemo_submissions/regression_predictions.txt \u2014 first five lines:\n-0.50989247630782364\n-0.50989247630782364\n-0.50989247630782364\n-0.50989247630782364\n-0.50989247630782364\n\ndemo_submissions/classification_predictions.txt \u2014 first five lines:\n0\n0\n0\n0\n0\nThreshold example: [0 1 1]\n",
-          "mimetype": "text/plain"
-        }
-      ]
+      "code_hash": null,
+      "outputs": [],
+      "console": []
     },
     {
       "id": "RGSE",
@@ -87,8 +73,15 @@
     },
     {
       "id": "emfo",
-      "code_hash": null,
-      "outputs": [],
+      "code_hash": "da380d0aec65d250887dff6ffef9010c",
+      "outputs": [
+        {
+          "type": "data",
+          "data": {
+            "text/plain": ""
+          }
+        }
+      ],
       "console": []
     },
     {
