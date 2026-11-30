@@ -162,7 +162,7 @@ def _(np):
 
     print('Regression:', X_reg.shape, y_reg.shape, X_reg_test.shape)
     print('Classification:', X_cls.shape, y_cls.shape, X_cls_test.shape)
-    return y_cls, y_reg
+    return X_reg, y_cls, y_reg
 
 
 @app.cell(hide_code=True)
@@ -295,7 +295,7 @@ def _(np):
         w = np.linalg.solve(A, b)
         return w
 
-    return
+    return (fit_ridge,)
 
 
 @app.cell(hide_code=True)
@@ -310,26 +310,32 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(X_reg, np, y_reg):
     # ============================================================
     # Problem 1(c), Step 1: Choose a holdout training/validation split
     # ============================================================
     # This is ONE permitted procedure. You may instead implement 3–5-fold CV.
-    seed = None            # TODO: choose an integer random seed.
-    train_fraction = None  # TODO: choose a number between 0.70 and 0.85.
+    seed = 0   
+    train_fraction = .80
 
-    # TODO: shuffle row indices, then divide them into training and
+    # Shuffle row indices, then divide them into training and
     # validation indices. Keep X and y aligned by using the SAME indices.
     # Hint: np.random.default_rng(seed).permutation(len(y_reg))
-    train_idx = None
-    val_idx = None
+    perm = np.random.default_rng(seed).permutation(len(y_reg))
+    n_train = int(train_fraction * len(y_reg))
 
-    # TODO: index the provided regression data using your two index arrays.
+    # There should be 240 elements in train_idx since .80 * 300 = 240 and the 
+    # remaining 60 elements should be in val_idx
+    train_idx = perm[:n_train]
+    val_idx = perm[n_train:]
+
+    # Index the provided regression data using your two index arrays.
     # Hint: X_reg[train_idx], y_reg[train_idx], etc.
-    X_train = None
-    y_train = None
-    X_val = None
-    y_val = None
+    X_train = X_reg[train_idx]
+    y_train = y_reg[train_idx]
+    X_val = X_reg[val_idx]
+    y_val = y_reg[val_idx]
+    return X_train, X_val, y_train, y_val
 
 
 @app.cell
@@ -361,17 +367,17 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(X_train, X_val, fit_ridge, np, y_train, y_val):
     # ============================================================
     # Problem 1(c), Step 2: Compare candidate lambda values
     # ============================================================
-    # TODO: create at least six DISTINCT POSITIVE lambda candidates
+    # Create at least six DISTINCT POSITIVE lambda candidates
     # spanning several orders of magnitude.
     # Hint: np.logspace(start_exponent, end_exponent, num_candidates)
-    reg_lambda_grid = None
+    reg_lambda_grid = np.logspace(-4, 3, 15)
     reg_validation_results = []  # Store (lambda, validation_MSE) pairs.
 
-    # TODO: For each candidate lambda:
+    # For each candidate lambda:
     #   1. Fit the regression using fit_ridge()
     #   2. Predict on X_val with validation set
     #   3. Compute validation MSE, WITHOUT the penalty. 
@@ -379,12 +385,31 @@ def _():
     #   4. Append (lam, validation_MSE) to reg_validation_results.
     # Use the SAME training/validation split for all candidates.
 
-    # TODO: choose the lambda with smallest validation MSE.
-    # If scores tie exactly, select the LARGER lambda.
-    best_reg_lambda = None
+    for lam in reg_lambda_grid: 
+        w = fit_ridge(X_train, y_train, lam)
+        predictions = X_val @ w
+        val_mse = np.mean((predictions - y_val) ** 2)
+        reg_validation_results.append((lam, val_mse))
 
-    # TODO: display or print your candidate lambdas and validation scores
+    # Choose the lambda with smallest validation MSE.
+    # If scores tie exactly, select the LARGER lambda.
+    all_mse = []
+    for lam, val_mse in reg_validation_results: 
+        all_mse.append(val_mse)
+    best_mse = min(all_mse)
+
+    all_lam = []
+    for lam, val_mse in reg_validation_results: 
+        if val_mse == best_mse:
+            all_lam.append(lam)
+    best_reg_lambda = max(all_lam)
+
+    # Display or print your candidate lambdas and validation scores
     # so you can include them in report.pdf.
+    print(f"{'lambda':>12} {'val MSE':>12}")
+    for lam, val_mse in reg_validation_results:
+        print(f"{lam:12.5f} {val_mse:12.4f}")
+    print("\nBest lambda:", best_reg_lambda, "with best validation MSE:", best_mse)
 
 
 @app.cell(hide_code=True)
