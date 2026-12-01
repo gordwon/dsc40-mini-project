@@ -162,7 +162,7 @@ def _(np):
 
     print('Regression:', X_reg.shape, y_reg.shape, X_reg_test.shape)
     print('Classification:', X_cls.shape, y_cls.shape, X_cls_test.shape)
-    return X_reg, y_cls, y_reg
+    return X_cls, X_cls_test, X_reg, X_reg_test, y_cls, y_reg
 
 
 @app.cell(hide_code=True)
@@ -220,6 +220,8 @@ def _(np, plt, probabilities_to_labels):
             a.grid(alpha=0.25)
         fig.suptitle(title)
         return fig, ax
+
+    return (sigmoid,)
 
 
 @app.cell(hide_code=True)
@@ -384,7 +386,6 @@ def _(X_train, X_val, fit_ridge, np, y_train, y_val):
     #      For cross-validation, compute pooled out-of-fold MSE.
     #   4. Append (lam, validation_MSE) to reg_validation_results.
     # Use the SAME training/validation split for all candidates.
-
     for lam in reg_lambda_grid: 
         w = fit_ridge(X_train, y_train, lam)
         predictions = X_val @ w
@@ -430,6 +431,7 @@ def _(X_reg, best_reg_lambda, fit_ridge, y_reg):
     # Problem 1(d): Refit on ALL labeled data 
     # ============================================================
     w_reg_final = fit_ridge(X_reg, y_reg, best_reg_lambda)
+    return (w_reg_final,)
 
 
 @app.cell(hide_code=True)
@@ -463,28 +465,41 @@ def _(mo):
     """)
 
 
-@app.function
-# ============================================================
-# Problem 2(b): Implement full-batch gradient descent
-# ============================================================
-def fit_logistic_gd(X, y, lam, eta, max_iter=2000):
-    """Return weights (d,) fitted on the supplied training subset.
+@app.cell
+def _(np, sigmoid):
+    # ============================================================
+    # Problem 2(b): Implement full-batch gradient descent
+    # ============================================================
+    def fit_logistic_gd(X, y, lam, eta, max_iter=2000):
+        """Return weights (d,) fitted on the supplied training subset.
 
-    X: (m, d) features; y: (m,) binary labels; lam > 0.
-    eta: learning rate; max_iter: maximum number of GD updates.
-    """
-    m, d = X.shape
+        X: (m, d) features; y: (m,) binary labels; lam > 0.
+        eta: learning rate; max_iter: maximum number of GD updates.
+        """
+        m, d = X.shape
+    
+        # Initialize w to zeros (length d).
+        w = np.zeros(d)
 
-    # TODO: initialize w to zeros (length d).
-    w = None
+        tol = 1e-8
 
-    # TODO: implement full-batch gradient descent using the gradient
-    # derived in 2(a). Use n, not a hard-coded 600.
-    # Hint: scores = X @ w; probabilities = sigmoid(scores).
-    # Include the derivative of the regularization term.
-    # Document your stopping rule (or fixed iteration budget).
+        # Implement full-batch gradient descent using the gradient
+        # derived in 2(a). Use n, not a hard-coded 600.
+        # Hint: scores = X @ w; probabilities = sigmoid(scores).
+        # Include the derivative of the regularization term.
+        # Document your stopping rule (or fixed iteration budget).
 
-    raise NotImplementedError("Complete Problem 2(b).")
+        for t in range(max_iter):
+            scores = X @ w
+            probabilities = sigmoid(scores)
+            gradient = (X.T @ (probabilities - y)) / m + 2 * lam * w
+            if np.linalg.norm(gradient) < tol: 
+                break
+            w = w - eta * gradient
+
+        return w
+
+    return (fit_logistic_gd,)
 
 
 @app.cell(hide_code=True)
@@ -499,27 +514,42 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(X_cls, np, y_cls):
     # ============================================================
     # Problem 2(c), Step 1: Choose holdout validation or CV folds
     # ============================================================
-    cls_seed = None            # TODO: choose an integer seed.
-    cls_train_fraction = None  # TODO (holdout): choose 0.70 to 0.85.
+    cls_seed = 0            
+    cls_train_fraction = .80
 
-    # TODO: construct your fixed split or 3–5 folds using X_cls, y_cls.
+    rng = np.random.default_rng(cls_seed)
+
+    # Row numbers for each class
+    idx0 = np.where(y_cls == 0)[0]
+    idx1 = np.where(y_cls == 1)[0]
+
+    # Shuffle each class
+    idx0 = rng.permutation(idx0)
+    idx1 = rng.permutation(idx1)
+
+    # Take the same fraction for training
+    n0_train = int(cls_train_fraction * len(idx0))
+    n1_train = int(cls_train_fraction * len(idx1))
+
+    # Construct your fixed split or 3–5 folds using X_cls, y_cls.
     # For a stratified holdout, shuffle class-0 and class-1 indices
     # separately, then assign approximately the same fraction of each
     # class to training. Reuse this split for ALL candidate lambdas.
-    cls_train_idx = None
-    cls_val_idx = None
+    cls_train_idx = np.concatenate([idx0[:n0_train], idx1[:n1_train]])
+    cls_val_idx = np.concatenate([idx0[n0_train:], idx1[n1_train:]])
+    cls_train_idx = rng.permutation(cls_train_idx)
+    cls_val_idx = rng.permutation(cls_val_idx)
 
-    # TODO (holdout): create training/validation arrays with shared indices.
-    X_cls_train = None
-    y_cls_train = None
-    X_cls_val = None
-    y_cls_val = None
-
-    # If using CV instead, define and record the folds here.
+    # Create training/validation arrays with shared indices.
+    X_cls_train = X_cls[cls_train_idx]
+    y_cls_train = y_cls[cls_train_idx]
+    X_cls_val = X_cls[cls_val_idx]
+    y_cls_val = y_cls[cls_val_idx]
+    return X_cls_train, X_cls_val, y_cls_train, y_cls_val
 
 
 @app.cell(hide_code=True)
@@ -534,14 +564,17 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(X_cls_train, X_cls_val, fit_logistic_gd, np, y_cls_train, y_cls_val):
     # ============================================================
     # Problem 2(c), Step 2: Compare candidate lambdas
     # ============================================================
-    cls_lambda_grid = None  # TODO: e.g. np.logspace(...), >= 6 values.
-    cls_validation_results = []  # TODO: store (lambda, cross_entropy, accuracy).
+    cls_lambda_grid = np.logspace(-4, 1, 11)
+    cls_validation_results = []  
 
-    # TODO: for each candidate lambda:
+    cls_n_tr = X_cls_train.shape[0]
+    cls_op_norm = np.linalg.norm(X_cls_train, 2)
+
+    # For each candidate lambda:
     # 1. Fit from w = 0 on the training subset(s) from Step 1.
     # 2. Choose eta for EACH training subset; if using the suggested
     #    formula, calculate its spectral norm outside GD iterations.
@@ -550,8 +583,27 @@ def _():
     # 5. For CV, pool held-out metrics over all examples, not just one fold.
     # 6. Save and display the result for every lambda.
     # Never use validation examples when calculating the gradient.
+    for _lam in cls_lambda_grid:
+        _eta = 0.9 / (cls_op_norm**2 / (4 * cls_n_tr) + 2 * _lam)
+        _w = fit_logistic_gd(X_cls_train, y_cls_train, _lam, _eta)
+        _z = X_cls_val @ _w
+        _ce = np.mean(np.logaddexp(0.0, _z) - y_cls_val * _z)
+        _predictions = (_z >= 0).astype(int)
+        _acc = np.mean(_predictions == y_cls_val)
+        cls_validation_results.append((_lam, _ce, _acc))
 
-    best_cls_lambda = None  # TODO: lambda with lowest validation cross-entropy.
+    cls_best_ce = float("inf")
+    best_cls_lambda = None
+    for _lam, _ce, _acc in cls_validation_results:
+        if _ce <= cls_best_ce:
+            cls_best_ce = _ce
+            best_cls_lambda = _lam
+
+    print(f"{'lambda':>12} {'val CE':>10} {'val acc':>10}")
+    for _lam, _ce, _acc in cls_validation_results:
+        print(f"{_lam:12.2e} {_ce:10.4f} {_acc:10.4f}")
+    print("\nBest lambda:", best_cls_lambda, "with validation CE:", cls_best_ce)
+    return (best_cls_lambda,)
 
 
 @app.cell(hide_code=True)
@@ -564,20 +616,22 @@ def _(mo):
 
 
 @app.cell
-def _():
+def _(X_cls, best_cls_lambda, fit_logistic_gd, np, y_cls):
     # ============================================================
     # Problem 2(d): Refit on ALL labeled data and predict test data
     # ============================================================
-    # TODO: compute eta for X_cls and best_cls_lambda (if data-dependent).
-    cls_final_eta = None
+    # Compute eta for X_cls and best_cls_lambda (if data-dependent).
+    _n_full = X_cls.shape[0]
+    _op_norm_full = np.linalg.norm(X_cls, 2)
+    cls_final_eta = 0.9 / (_op_norm_full**2 / (4 * _n_full) + 2 * best_cls_lambda)
 
-    # TODO: fit a fresh model from zero using all labeled examples.
-    w_cls_final = None
+    # Fit a fresh model from zero using all labeled examples.
+    w_cls_final = fit_logistic_gd(X_cls, y_cls, best_cls_lambda, cls_final_eta)
 
-    # TODO: compute test probabilities in original row order.
-    classification_test_probabilities = None
+    # Compute test probabilities in original row order.
 
     # Hint: sigmoid(X_cls_test @ w_cls_final)
+    return (w_cls_final,)
 
 
 @app.cell(hide_code=True)
@@ -615,13 +669,21 @@ def _(mo):
 
 
 @app.cell
-def _():
-    # regression_test_predictions = X_reg_test @ w_reg_final
-    # classification_test_probabilities = sigmoid(X_cls_test @ w_cls_final)
-    # write_regression_predictions(regression_test_predictions)
-    # write_classification_predictions(classification_test_probabilities)
-    # print(check_prediction_files())
-    return
+def _(
+    X_cls_test,
+    X_reg_test,
+    check_prediction_files,
+    sigmoid,
+    w_cls_final,
+    w_reg_final,
+    write_classification_predictions,
+    write_regression_predictions,
+):
+    regression_test_predictions = X_reg_test @ w_reg_final
+    classification_test_probabilities = sigmoid(X_cls_test @ w_cls_final)
+    write_regression_predictions(regression_test_predictions)
+    write_classification_predictions(classification_test_probabilities)
+    print(check_prediction_files())
 
 
 @app.cell(hide_code=True)
